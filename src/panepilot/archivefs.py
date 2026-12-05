@@ -345,6 +345,7 @@ def _parse_time(text: str) -> float:
 
 def parse_7z_list(text: str) -> list[dict]:
     """Ausgabe von ``7z l -slt`` → Einträge (Path, Size, Modified, Attributes, Folder, Encrypted)."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")  # v3.4.0: Windows-Zeilenenden (sonst leere Liste)
     body = text.split("\n----------\n", 1)
     if len(body) < 2:
         return []
@@ -382,6 +383,7 @@ def _index_7z(idx: ArchiveIndex, cancelled) -> None:
 
 def parse_unrar_list(text: str) -> list[dict]:
     """Ausgabe von ``unrar lt`` → Einträge (Name, Type, Size, mtime, Flags)."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     out, cur = [], {}
     for line in text.splitlines():
         key, sep, value = line.strip().partition(": ")

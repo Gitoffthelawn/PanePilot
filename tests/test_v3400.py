@@ -294,3 +294,15 @@ def test_run_tool_reads_output_without_selectors(tmp_path):
     ctx = _ctx(lambda n, name: got.append(n))
     ar._run_tool([sys.executable, str(script)], str(tmp_path), 1000, "p", ctx)
     assert sum(got) == 1000
+
+
+def test_7z_list_windows_line_endings():
+    """7-Zip unter Windows gibt CRLF aus – vorher blieb jede Archivliste leer."""
+    from panepilot import archivefs
+
+    text = ("7-Zip 24.08\r\n\r\n--\r\nPath = x.7z\r\nType = 7z\r\n\r\n----------\r\n"
+            "Path = ordner\\a.txt\r\nSize = 5\r\nFolder = -\r\nModified = 2026-12-05 10:00:00\r\n\r\n"
+            "Path = ordner\r\nFolder = +\r\n\r\n")
+    entries = archivefs.parse_7z_list(text)
+    assert [e["Path"] for e in entries] == ["ordner\\a.txt", "ordner"]
+    assert entries[0]["Size"] == "5"
