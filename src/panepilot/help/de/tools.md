@@ -7,7 +7,7 @@ Einige Funktionen nutzen Programme, die PanePilot nicht mitbringt, weil sie das 
 | **ffmpeg** (mit ffprobe) | ReplayGain messen; Dauer, Auflösung, Codecs, Aufnahmedatum und GPS von Videos lesen; Standbild als Vorschau; Spuren in MP4 entfernen, Spurnamen/„Standard“ ändern; MKV → MP4; unvollständige MKV-Dateien reparieren; Duplikatsuche bei Videos | ReplayGain ist grau; bei Videos fehlen diese Angaben, MKV/AVI/MTS zeigen fast nichts; die genannten Video-Funktionen |
 | **exiftool** | HEIC-Fotos schreiben; Aufnahmedatum und GPS von MP4/MOV-Videos ändern bzw. entfernen | HEIC-Fotos nur lesen; bei MP4/MOV sind Aufnahmedatum und GPS grau |
 | **MKVToolNix** (mkvmerge, mkvextract, mkvpropedit) | MKV- und WebM-Videos beschriften; Spuren und Untertitel in MKV entfernen, umsortieren, einbinden; MP4/AVI/MOV → MKV; Kapitel in MKV | MKV/WebM nur lesen; diese Spur-Funktionen |
-| **7-Zip** (7z) | Archive im 7z-Format und weitere Formate packen, entpacken und beschreiben; verschlüsselte ZIPs; RAR lesen | diese Archivformate |
+| **7-Zip** (7z) | Archive im 7z-Format packen, entpacken und beschreiben; verschlüsselte ZIPs; RAR lesen; ISO, .deb/.rpm/.msi/.cab und weitere Formate ansehen und entpacken | diese Archivformate |
 | **rar / unrar** (nur Linux) | RAR-Archive entpacken (rar auch packen) | RAR-Archive (unter Windows liest 7-Zip RAR) |
 
 ## Installieren unter Linux (Debian/Ubuntu)

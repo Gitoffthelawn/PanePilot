@@ -20,6 +20,7 @@ python3 -m PyInstaller --noconfirm --clean --onedir --windowed \
   --collect-all pillow_heif \
   --collect-all pypdfium2 \
   --collect-all pypdfium2_raw \
+  --collect-all zstandard \
   --exclude-module tkinter \
   --exclude-module pytest \
   packaging/launcher.py

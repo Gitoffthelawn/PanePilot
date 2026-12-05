@@ -44,15 +44,18 @@ class Plan:
 def engine(idx) -> str:
     """'zip', 'tar' oder '7z' – wirft ReadOnly, wenn das Archiv nicht beschreibbar ist."""
     fmt = idx.fmt
-    if fmt == ar.RAR:
+    if fmt == ar.RAR and not ar.is_container(idx.archive):
         raise ReadOnly(t("archive.rar_read_only"))
+    # v3.4.0: einzeln gepackte Dateien, ISO/Pakete, E-Books, Office-Dateien u. Ä. nur lesen
+    if fmt in ar.SINGLE_FORMATS or fmt in ar.SEVEN_READ_FORMATS or ar.is_container(idx.archive):
+        raise ReadOnly(t("archive.format_read_only"))
     if fmt == ar.SEVEN_Z or (fmt == ar.ZIP and (idx.encrypted or idx.needs_7z)):
         if not ar.seven_zip():
             raise ReadOnly(t("archive.needs_7z_write"))
         return "7z"
     if fmt == ar.ZIP:
         return "zip"
-    if fmt in ar._TAR_MODES:
+    if fmt in ar.TAR_FORMATS:
         return "tar"
     raise ReadOnly(t("archive.unknown_format"))
 
@@ -220,13 +223,12 @@ def _write_tar(archive, tmp, plan, idx, progress, cancelled) -> None:
     sources = _walk_sources(plan)
     added = {dest for _s, dest, _d in sources}
     counter = _Counter(total_bytes(plan, idx), progress, cancelled)
-    comp = ar._TAR_MODES[idx.fmt]
     try:
-        src_tar = tarfile.open(archive, "r:" + comp if comp else "r:")
+        src_tar = ar.open_tar_read(archive, idx.fmt)
     except (tarfile.TarError, OSError) as exc:
         raise ar.ArchiveError(t("archive.damaged", reason=str(exc))) from exc
     written: set[str] = set()
-    with src_tar, tarfile.open(tmp, "w:" + comp if comp else "w", format=tarfile.PAX_FORMAT) as out:
+    with src_tar, ar.open_tar_write(tmp, idx.fmt, format=tarfile.PAX_FORMAT) as out:
         for member in src_tar:
             safe = ar._safe_relpath(member.name)
             if safe is None:

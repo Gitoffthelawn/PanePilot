@@ -1917,5 +1917,6 @@
   "settings.fav_sort_mixed": "Mezclado",
   "settings.fav_sort_hint": "Para «Ordenar por nombre» en el menú contextual de favoritos. Se ordena entre dos líneas separadoras; las líneas se quedan en su sitio.",
   "action.fav_popup": "Menú de favoritos …",
-  "favorites.popup_empty": "(sin favoritos)"
+  "favorites.popup_empty": "(sin favoritos)",
+  "archive.format_read_only": "PanePilot solo puede ver y extraer archivos de este tipo, no modificarlos."
 }

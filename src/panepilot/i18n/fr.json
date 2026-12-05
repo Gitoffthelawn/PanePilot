@@ -1917,5 +1917,6 @@
   "settings.fav_sort_mixed": "Mélangé",
   "settings.fav_sort_hint": "Pour « Trier par nom » dans le menu contextuel des favoris. Le tri se fait entre deux séparateurs ; les séparateurs restent en place.",
   "action.fav_popup": "Menu des favoris …",
-  "favorites.popup_empty": "(aucun favori)"
+  "favorites.popup_empty": "(aucun favori)",
+  "archive.format_read_only": "PanePilot peut seulement afficher et extraire ce type de fichier, pas le modifier."
 }

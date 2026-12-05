@@ -797,6 +797,11 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
         from . import colprofiles as cp
 
         state = load_json(STATE_FILE, {})
+        # v3.4.0: Zustand je Fenster steht unter "sides" (vorher wurde oben gesucht → nach jedem Neustart
+        # fielen beide Fenster auf „Standard“ bzw. das alphabetisch erste Profil zurück)
+        sides_state = state.get("sides", {}) if isinstance(state, dict) else {}
+        if not isinstance(sides_state, dict):
+            sides_state = {}
         assign: dict[str, str] = {}
         if not cp.names():
             # Einmalig: heutige Spalten werden zum Profil „Standard“ (rechts ggf. eigenes Profil)
@@ -809,7 +814,7 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
         names = cp.names()
         for side in SIDES:
             panel = self.sides[side].panel
-            st = state.get(side, {}) if isinstance(state, dict) else {}
+            st = sides_state.get(side, {})
             wanted = assign.get(side) or (st.get("column_profile") if isinstance(st, dict) else None)
             name = wanted if wanted in names else (cp.DEFAULT_PROFILE if cp.DEFAULT_PROFILE in names else names[0])
             panel.apply_profile(name, cp.load(name))

@@ -1917,5 +1917,6 @@
   "settings.fav_sort_mixed": "Gmischt",
   "settings.fav_sort_hint": "Für „Nach Nam sortiern“ im Kontextmenü vo die Favoritn. Sortiert werd jeweils zwischn zwa Trennlinien; die Linien bleibn, wo’s sen.",
   "action.fav_popup": "Favoritn-Menü …",
-  "favorites.popup_empty": "(ka Favoritn)"
+  "favorites.popup_empty": "(ka Favoritn)",
+  "archive.format_read_only": "Dateia vo derra Art ko PanePilot nur oschaua und auspacka, aber net verändern."
 }

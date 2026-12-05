@@ -225,9 +225,11 @@ def read_index(archive: str, password: str | None = None, progress=lambda f: Non
     idx.stamp = _stamp(archive)
     if fmt == ar.ZIP:
         _index_zip(idx)
-    elif fmt in ar._TAR_MODES:
+    elif fmt in ar.TAR_FORMATS:
         _index_tar(idx, progress, cancelled)
-    elif fmt == ar.SEVEN_Z or (fmt == ar.RAR and ar.seven_zip()):
+    elif fmt in ar.SINGLE_FORMATS:
+        _index_single(idx, progress, cancelled)
+    elif fmt == ar.SEVEN_Z or fmt in ar.SEVEN_READ_FORMATS or (fmt == ar.RAR and ar.seven_zip()):
         if not ar.seven_zip():
             raise ar.ArchiveError(ar.missing_hint(fmt, False))
         _index_7z(idx, cancelled)
@@ -257,10 +259,41 @@ def _index_zip(idx: ArchiveIndex) -> None:
             idx.add(info.filename, info.is_dir(), info.file_size, mtime, enc)
 
 
+def _index_single(idx: ArchiveIndex, progress, cancelled) -> None:
+    """v3.4.0 (L-4402): einzeln gepackte Datei – eine Datei mit dem Namen ohne Endung."""
+    from . import compress
+
+    if not compress.available(idx.fmt):
+        raise ar.ArchiveError(ar.missing_hint(idx.fmt, False))
+    size = compress.known_size(idx.archive, idx.fmt)
+    if size is None:  # Größe nur durch Entpacken ermittelbar (bz2/xz/lzma, zst ohne Größenangabe)
+        raw = _ProgressFile(idx.archive, progress, cancelled)
+        size = 0
+        try:
+            with compress.open_read(raw, idx.fmt) as src:
+                while True:
+                    part = src.read(1 << 20)
+                    if not part:
+                        break
+                    size += len(part)
+        except ar.Cancelled:
+            raise
+        except Exception as exc:  # noqa: BLE001 – OSError, EOFError, LZMAError, ZstdError …
+            raise ar.ArchiveError(t("archive.damaged", reason=getattr(exc, "strerror", None) or str(exc))) from exc
+        finally:
+            raw.close()
+    try:
+        mtime = os.path.getmtime(idx.archive)
+    except OSError:
+        mtime = 0.0
+    name = ar.single_name(os.path.basename(idx.archive))
+    idx.add(name, False, size, mtime)
+
+
 def _index_tar(idx: ArchiveIndex, progress, cancelled) -> None:
     raw = _ProgressFile(idx.archive, progress, cancelled)
     try:
-        with tarfile.open(fileobj=raw, mode="r|*") as tar:
+        with ar.open_tar_read(idx.archive, idx.fmt, fileobj=raw) as tar:
             for m in tar:
                 if m.isdir():
                     idx.add(m.name, True, 0, m.mtime)
@@ -418,9 +451,16 @@ def extract_items(idx: ArchiveIndex, inners: list[str], base: str, dest: str, ct
     def selected(inner: str) -> bool:
         return any(inner == w or inner.startswith(w + "/") for w in wanted)
 
-    use_7z = idx.fmt in (ar.SEVEN_Z, ar.RAR) or (idx.fmt == ar.ZIP and idx.needs_7z)
+    use_7z = (idx.fmt in (ar.SEVEN_Z, ar.RAR) or idx.fmt in ar.SEVEN_READ_FORMATS
+              or (idx.fmt == ar.ZIP and idx.needs_7z))
     if use_7z:
         _extract_tool(idx, wanted, base, dest, ctx)
+        return
+    if idx.fmt in ar.SINGLE_FORMATS:
+        name = ar.single_name(os.path.basename(idx.archive))
+        target = target_of(name)
+        if target is not None and selected(name):
+            ar.extract_single(idx.archive, idx.fmt, target, ctx)
         return
     if idx.fmt == ar.ZIP:
         _extract_zip_items(idx, selected, target_of, ctx)
@@ -480,7 +520,7 @@ def _extract_zip_items(idx: ArchiveIndex, selected, target_of, ctx) -> None:
 
 def _extract_tar_items(idx: ArchiveIndex, selected, target_of, ctx) -> None:
     try:
-        tar = tarfile.open(idx.archive, "r:*")
+        tar = ar.open_tar_read(idx.archive, idx.fmt)
     except (tarfile.TarError, OSError, EOFError) as exc:
         raise ar.ArchiveError(t("archive.damaged", reason=str(exc))) from exc
     with tar:

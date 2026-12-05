@@ -1917,5 +1917,6 @@
   "settings.fav_sort_mixed": "Gemischt",
   "settings.fav_sort_hint": "Für „Nach Name sortiern“ im Kontextmenü vor Favoritn. Sortiert wird jeweils zwischn zwee Trennlinien; de Linien bleibn an ihrer Stelle.",
   "action.fav_popup": "Favoritn-Menü …",
-  "favorites.popup_empty": "(keene Favoritn)"
+  "favorites.popup_empty": "(keene Favoritn)",
+  "archive.format_read_only": "Dateien dor Art kann PanePilot nur angucken und auspacken, aber nich verändern."
 }

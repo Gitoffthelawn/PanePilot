@@ -1917,5 +1917,6 @@
   "settings.fav_sort_mixed": "Mixed",
   "settings.fav_sort_hint": "For “Sort by name” in the favorites context menu. Sorting happens between two separator lines; the lines stay in place.",
   "action.fav_popup": "Favorites menu …",
-  "favorites.popup_empty": "(no favorites)"
+  "favorites.popup_empty": "(no favorites)",
+  "archive.format_read_only": "PanePilot can only view and extract files of this kind, not change them."
 }

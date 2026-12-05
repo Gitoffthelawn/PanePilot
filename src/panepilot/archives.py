@@ -1,6 +1,7 @@
 """Archive packen und entpacken (F-530 ff., F-540 ff.).
 
-zip und tar (auch .gz/.bz2/.xz) erledigt Python selbst. Für .7z und .rar werden
+zip und tar (auch .gz/.bz2/.xz/.lzma, mit der Bibliothek zstandard auch .zst) erledigt Python selbst,
+ebenso einzeln gepackte Dateien (v3.4.0). Für .7z und .rar werden
 installierte Programme genutzt (7zip, rar, unrar); fehlen sie, sind die
 entsprechenden Einträge in der Oberfläche ausgegraut.
 
@@ -15,6 +16,7 @@ import re
 import shutil
 import stat
 import subprocess
+import lzma
 import tarfile
 import time
 import zipfile
@@ -26,17 +28,79 @@ from .i18n import t
 CHUNK = 1024 * 1024
 
 ZIP, TAR, TAR_GZ, TAR_BZ2, TAR_XZ, SEVEN_Z, RAR = "zip", "tar", "tar.gz", "tar.bz2", "tar.xz", "7z", "rar"
+TAR_ZST, TAR_LZMA = "tar.zst", "tar.lzma"  # v3.4.0 (L-4400/L-4410)
+# v3.4.0 (L-4402): einzelne gepackte Dateien – „bericht.pdf.zst“ enthält „bericht.pdf“
+GZ, BZ2, XZ, LZMA, ZST = "gz", "bz2", "xz", "lzma", "zst"
+SINGLE_FORMATS = (GZ, BZ2, XZ, LZMA, ZST)
 # Reihenfolge der Auswahlliste im Dialog „Komprimieren“
-CREATE_FORMATS = (ZIP, TAR, TAR_GZ, TAR_BZ2, TAR_XZ, SEVEN_Z, RAR)
+CREATE_FORMATS = (ZIP, TAR, TAR_GZ, TAR_BZ2, TAR_XZ, TAR_ZST, SEVEN_Z, RAR)
 FORMAT_EXT = {ZIP: ".zip", TAR: ".tar", TAR_GZ: ".tar.gz", TAR_BZ2: ".tar.bz2", TAR_XZ: ".tar.xz",
-              SEVEN_Z: ".7z", RAR: ".rar"}
+              TAR_ZST: ".tar.zst", SEVEN_Z: ".7z", RAR: ".rar"}
+# v3.4.0 (L-4420): nur lesen/entpacken über 7-Zip – Formatname = Endung ohne Punkt
+SEVEN_READ_FORMATS = ("iso", "deb", "rpm", "msi", "cab", "wim", "dmg", "vhd", "vhdx", "arj", "lzh", "cpio", "zipx")
+# Container: Doppelklick öffnet weiter das Standardprogramm, „Als Archiv öffnen“ im Rechtsklick (L-4412/L-4421)
+_ZIP_CONTAINERS = (".jar", ".apk", ".epub", ".cbz", ".xpi", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".odg")
+_SEVEN_CONTAINERS = (".iso", ".deb", ".rpm", ".msi", ".cab", ".wim", ".dmg", ".vhd", ".vhdx")
+_RAR_CONTAINERS = (".cbr",)
 # Erkennung an der Endung (längste zuerst)
 _EXT_TO_FORMAT = (
-    (".tar.gz", TAR_GZ), (".tar.bz2", TAR_BZ2), (".tar.xz", TAR_XZ),
-    (".tgz", TAR_GZ), (".tbz2", TAR_BZ2), (".tbz", TAR_BZ2), (".txz", TAR_XZ),
+    (".tar.gz", TAR_GZ), (".tar.bz2", TAR_BZ2), (".tar.xz", TAR_XZ), (".tar.zst", TAR_ZST), (".tar.lzma", TAR_LZMA),
+    (".tgz", TAR_GZ), (".tbz2", TAR_BZ2), (".tbz", TAR_BZ2), (".txz", TAR_XZ), (".tzst", TAR_ZST), (".tlz", TAR_LZMA),
     (".tar", TAR), (".zip", ZIP), (".7z", SEVEN_Z), (".rar", RAR),
+    (".gz", GZ), (".bz2", BZ2), (".xz", XZ), (".lzma", LZMA), (".zst", ZST),
+    *((ext, ZIP) for ext in _ZIP_CONTAINERS), *((ext, RAR) for ext in _RAR_CONTAINERS),
+    *(("." + f, f) for f in SEVEN_READ_FORMATS),
 )
 _TAR_MODES = {TAR: "", TAR_GZ: "gz", TAR_BZ2: "bz2", TAR_XZ: "xz"}
+# Tar-Varianten, die Python nicht selbst erkennt: über einen eigenen Datenstrom (v3.4.0)
+_TAR_STREAMS = {TAR_ZST: "zst", TAR_LZMA: "lzma"}
+TAR_FORMATS = (*_TAR_MODES, *_TAR_STREAMS)
+
+
+def is_container(name: str) -> bool:
+    """Datei, die eigentlich kein Archiv „ist“ (ISO, Paket, E-Book, Office …) – nicht per Doppelklick öffnen."""
+    low = name.lower()
+    return low.endswith(_ZIP_CONTAINERS + _SEVEN_CONTAINERS + _RAR_CONTAINERS)
+
+
+def single_name(archive_name: str) -> str:
+    """'bericht.pdf.zst' → 'bericht.pdf' (Inhalt einer einzeln gepackten Datei)."""
+    stem = archive_stem(archive_name)
+    return stem if stem and stem != archive_name else archive_name + ".out"
+
+
+def open_tar_read(archive: str, fmt: str, fileobj=None) -> tarfile.TarFile:
+    """Tar-Archiv zum Lesen; .tar.zst/.tar.lzma als Datenstrom (nur der Reihe nach lesbar)."""
+    from . import compress
+
+    kind = _TAR_STREAMS.get(fmt)
+    if kind is None:
+        return tarfile.open(archive, "r:*") if fileobj is None else tarfile.open(fileobj=fileobj, mode="r|*")
+    if not compress.available(kind):
+        raise ArchiveError(missing_hint(fmt, False))
+    stream = compress.open_read(fileobj if fileobj is not None else archive, kind)
+    tar = tarfile.open(fileobj=stream, mode="r|")
+    tar.fileobj._extfileobj = False  # TarFile.close() schließt dann auch den Datenstrom
+    return tar
+
+
+def open_tar_write(archive: str, fmt: str, exclusive: bool = False, **kwargs) -> tarfile.TarFile:
+    from . import compress
+
+    kind = _TAR_STREAMS.get(fmt)
+    if kind is None:
+        comp = _TAR_MODES[fmt]
+        mode = ("x" if exclusive else "w") + (":" + comp if comp else "")
+        if fmt == TAR_GZ:
+            kwargs.setdefault("compresslevel", 6)
+        return tarfile.open(archive, mode, **kwargs)
+    if not compress.available(kind):
+        raise ArchiveError(missing_hint(fmt, True))
+    stream = compress.open_write(archive, kind, exclusive=exclusive)
+    kwargs.pop("compresslevel", None)
+    tar = tarfile.open(fileobj=stream, mode="w|", **kwargs)
+    tar.fileobj._extfileobj = False
+    return tar
 
 
 class Cancelled(Exception):
@@ -80,26 +144,38 @@ def unrar_tool() -> str | None:
     return shutil.which("unrar") or shutil.which("rar")
 
 
+def _zstd_ok() -> bool:
+    from . import compress
+
+    return compress.available("zst")
+
+
 def can_create(fmt: str) -> bool:
     if fmt == SEVEN_Z:
         return seven_zip() is not None
     if fmt == RAR:
         return rar_tool() is not None
+    if fmt == TAR_ZST:
+        return _zstd_ok()
     return fmt in FORMAT_EXT
 
 
 def can_extract(fmt: str | None) -> bool:
-    if fmt == SEVEN_Z:
+    if fmt == SEVEN_Z or fmt in SEVEN_READ_FORMATS:
         return seven_zip() is not None
     if fmt == RAR:
         return unrar_tool() is not None or seven_zip() is not None
-    return fmt in FORMAT_EXT
+    if fmt in (TAR_ZST, ZST):
+        return _zstd_ok()
+    return fmt in FORMAT_EXT or fmt in TAR_FORMATS or fmt in SINGLE_FORMATS
 
 
 def missing_hint(fmt: str, create: bool) -> str:
     """Infotext für ausgegraute Einträge: welches Paket fehlt."""
-    if fmt == SEVEN_Z:
+    if fmt == SEVEN_Z or fmt in SEVEN_READ_FORMATS:
         return t("archive.needs_package", package="7zip")
+    if fmt in (TAR_ZST, ZST):
+        return t("archive.needs_package", package="python3-zstandard")
     if fmt == RAR:
         return t("archive.needs_package", package="rar") if create else t("archive.needs_unrar")
     return ""
@@ -177,7 +253,7 @@ def create_archive(sources: list[str], archive: str, fmt: str, ctx: _Ctx) -> Non
     try:
         if fmt == ZIP:
             _create_zip(sources, archive, ctx)
-        elif fmt in _TAR_MODES:
+        elif fmt in TAR_FORMATS:
             _create_tar(sources, archive, fmt, ctx)
         elif fmt == SEVEN_Z:
             prog = seven_zip()
@@ -230,9 +306,7 @@ def _create_zip(sources: list[str], archive: str, ctx: _Ctx) -> None:
 
 
 def _create_tar(sources: list[str], archive: str, fmt: str, ctx: _Ctx) -> None:
-    mode = "x:" + _TAR_MODES[fmt] if _TAR_MODES[fmt] else "x"
-    kwargs = {"compresslevel": 6} if fmt == TAR_GZ else {}
-    with tarfile.open(archive, mode, **kwargs) as tar:
+    with open_tar_write(archive, fmt, exclusive=True) as tar:
         for path, arcname in _walk_sources(sources):
             ctx.check()
             try:
@@ -255,11 +329,15 @@ def uncompressed_size(archive: str, fmt: str) -> int:
         if fmt == ZIP:
             with zipfile.ZipFile(archive) as zf:
                 return sum(i.file_size for i in zf.infolist())
-        if fmt in _TAR_MODES:
-            with tarfile.open(archive, "r:*") as tar:
-                return sum(m.size for m in tar.getmembers() if m.isreg())
+        if fmt in TAR_FORMATS:
+            with open_tar_read(archive, fmt) as tar:
+                return sum(m.size for m in tar if m.isreg())
+        if fmt in SINGLE_FORMATS:
+            from . import compress
+
+            return compress.known_size(archive, fmt) or os.path.getsize(archive)
         return os.path.getsize(archive)
-    except (OSError, zipfile.BadZipFile, tarfile.TarError, EOFError):
+    except (OSError, zipfile.BadZipFile, tarfile.TarError, EOFError, ArchiveError, ValueError):
         return 0
 
 
@@ -278,9 +356,11 @@ def extract_archive(archive: str, fmt: str, dest: str, ctx: _Ctx) -> None:
     """Entpackt archive vollständig nach dest (einem leeren Hilfsordner)."""
     if fmt == ZIP:
         _extract_zip(archive, dest, ctx)
-    elif fmt in _TAR_MODES:
-        _extract_tar(archive, dest, ctx)
-    elif fmt in (SEVEN_Z, RAR):
+    elif fmt in TAR_FORMATS:
+        _extract_tar(archive, fmt, dest, ctx)
+    elif fmt in SINGLE_FORMATS:
+        extract_single(archive, fmt, os.path.join(dest, single_name(os.path.basename(archive))), ctx)
+    elif fmt in (SEVEN_Z, RAR) or fmt in SEVEN_READ_FORMATS:
         size = max(os.path.getsize(archive), 1)
         prog = seven_zip()
         if fmt == RAR and unrar_tool():
@@ -340,9 +420,39 @@ def _extract_zip(archive: str, dest: str, ctx: _Ctx) -> None:
                 ctx.error(info.filename, getattr(exc, "strerror", None) or str(exc))
 
 
-def _extract_tar(archive: str, dest: str, ctx: _Ctx) -> None:
+def extract_single(archive: str, fmt: str, target: str, ctx: _Ctx) -> None:
+    """Einzeln gepackte Datei (.gz/.bz2/.xz/.lzma/.zst) nach target entpacken (L-4402)."""
+    from . import compress
+
+    if not compress.available(fmt):
+        raise ArchiveError(missing_hint(fmt, False))
     try:
-        tar = tarfile.open(archive, "r:*")
+        with compress.open_read(archive, fmt) as src:
+            _write_stream(src, target, os.path.basename(target), ctx)
+    except Cancelled:
+        raise
+    except (OSError, EOFError, ValueError, lzma.LZMAError) as exc:
+        try:
+            os.unlink(target)
+        except OSError:
+            pass
+        raise ArchiveError(t("archive.damaged", reason=getattr(exc, "strerror", None) or str(exc))) from exc
+    except Exception as exc:  # noqa: BLE001 – zstandard.ZstdError u. Ä.
+        try:
+            os.unlink(target)
+        except OSError:
+            pass
+        raise ArchiveError(t("archive.damaged", reason=str(exc))) from exc
+    try:
+        st = os.stat(archive)
+        os.utime(target, (st.st_atime, st.st_mtime))
+    except OSError:
+        pass
+
+
+def _extract_tar(archive: str, fmt: str, dest: str, ctx: _Ctx) -> None:
+    try:
+        tar = open_tar_read(archive, fmt)
     except (tarfile.TarError, OSError, EOFError) as exc:
         raise ArchiveError(t("archive.damaged", reason=str(exc))) from exc
     dirs = []
@@ -413,7 +523,8 @@ def _create_external(cmd: list[str], sources: list[str], ctx: _Ctx) -> None:
 
 def _run_tool(cmd: list[str], cwd: str, size: int, label: str, ctx: _Ctx) -> None:
     """Startet ein Packprogramm; wertet Prozentangaben für den Fortschritt aus."""
-    import selectors
+    import queue
+    import threading
 
     try:
         proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -422,31 +533,44 @@ def _run_tool(cmd: list[str], cwd: str, size: int, label: str, ctx: _Ctx) -> Non
         raise ArchiveError(exc.strerror or str(exc)) from exc
     output = b""
     reported = 0
-    sel = selectors.DefaultSelector()
-    sel.register(proc.stdout, selectors.EVENT_READ)
+    # v3.4.0: Ausgabe in einem eigenen Faden lesen – „selectors“ geht unter Windows nicht mit Pipes
+    chunks: queue.Queue = queue.Queue()
+
+    def pump() -> None:
+        try:
+            while True:
+                data = proc.stdout.read1(65536) if hasattr(proc.stdout, "read1") else proc.stdout.read(4096)
+                if not data:
+                    break
+                chunks.put(data)
+        finally:
+            chunks.put(None)
+
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
     try:
         while True:
             if ctx.is_cancelled():
                 proc.kill()
                 proc.wait()
                 raise Cancelled()
-            if sel.select(timeout=0.2):
-                data = os.read(proc.stdout.fileno(), 65536)
-                if not data:
-                    break
-                output = (output + data)[-8192:]
-                found = _PERCENT.findall(data)
-                if found:
-                    pct = min(100, int(found[-1]))
-                    done = size * pct // 100
-                    if done > reported:
-                        ctx.progress(done - reported, label)
-                        reported = done
-            elif proc.poll() is not None:
+            try:
+                data = chunks.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if data is None:
                 break
+            output = (output + data)[-8192:]
+            found = _PERCENT.findall(data)
+            if found:
+                pct = min(100, int(found[-1]))
+                done = size * pct // 100
+                if done > reported:
+                    ctx.progress(done - reported, label)
+                    reported = done
         proc.wait()
     finally:
-        sel.close()
+        reader.join(timeout=2)
         proc.stdout.close()
     if size > reported:
         ctx.progress(size - reported, label)

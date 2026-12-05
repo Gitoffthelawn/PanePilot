@@ -227,6 +227,12 @@ class _FileListMixin:
         self.drop_requested.emit(paths, target, action)
 
 
+def _is_container(name: str) -> bool:
+    from .archives import is_container
+
+    return is_container(name)
+
+
 class FileView(_FileListMixin, QTreeView):
     """Dateiliste mit Drag & Drop für Dateien."""
 
@@ -1557,8 +1563,8 @@ class FilePanel(QWidget):
             self.archive_open_requested.emit(entry)
         elif entry.remote:
             self.remote_open_requested.emit(entry)
-        elif self.open_archives_inside and self.can_open_archive(entry):
-            self.navigate(entry.path)  # L-3206: Archiv wie einen Ordner öffnen
+        elif self.open_archives_inside and self.can_open_archive(entry) and not _is_container(entry.name):
+            self.navigate(entry.path)  # L-3206: Archiv wie einen Ordner öffnen (ISO, Pakete, Office … nicht)
         else:
             self.open_file_requested.emit(entry.path)
 
