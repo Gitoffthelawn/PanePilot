@@ -52,6 +52,9 @@
     <binary>PanePilot</binary>
   </provides>
   <releases>
+    <release version="3.4.0" date="2026-12-05">
+      <description><p>Zstandard (.tar.zst, .zst) and more archive formats (single .gz/.bz2/.xz/.lzma, ISO and packages via 7-Zip); column profile per panel kept after restart.</p></description>
+    </release>
     <release version="3.3.0" date="2026-11-27">
       <description><p>Favorites menu on Alt+Up, like in FreeCommander.</p></description>
     </release>
