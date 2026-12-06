@@ -12,8 +12,12 @@ Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
 # Programmsymbol: SVG → PNG → ICO (mehrere Größen)
 python packaging/windows/make_icon.py src/panepilot/icons/panepilot.svg build_icon.png
 python -c "from PIL import Image; Image.open('build_icon.png').save('panepilot.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+# Startbild (v3.4.1): erscheint sofort nach dem Doppelklick, bis das Hauptfenster da ist
+python packaging/windows/make_splash.py src/panepilot/icons/panepilot.svg $version build_splash.png
 
-python -m PyInstaller --noconfirm --clean --onedir --windowed `
+# --debug noarchive (v3.4.1): Programmteile als einzelne Dateien statt im Archiv in PanePilot.exe – PyInstaller
+# öffnet für jedes Modul die ganze .exe, und Virenscanner prüfen sie dabei jedes Mal (Start bis zu 1 Minute).
+python -m PyInstaller --noconfirm --clean --onedir --windowed --debug noarchive --splash build_splash.png `
   --name PanePilot --icon panepilot.ico --paths src `
   --add-data "src/panepilot/i18n/*.json;panepilot/i18n" `
   --add-data "src/panepilot/icons;panepilot/icons" `

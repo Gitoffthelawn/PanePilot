@@ -8,9 +8,11 @@ import posixpath
 from PySide6.QtCore import QEventLoop, Qt, QTimer
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QLineEdit, QMenu, QVBoxLayout
 
-from . import archivefs
-from . import archives as ar
-from . import archivewrite
+from .lazymod import lazy
+
+archivefs = lazy("panepilot.archivefs")  # v3.4.1: erst bei Bedarf laden
+ar = lazy("panepilot.archives")
+archivewrite = lazy("panepilot.archivewrite")
 from .dialogs import free_window, show_error, show_info
 from .i18n import t
 

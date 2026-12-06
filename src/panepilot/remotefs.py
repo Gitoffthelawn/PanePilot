@@ -28,7 +28,7 @@ FTP, SFTP = "ftp", "sftp"
 ENC_NONE, ENC_EXPLICIT, ENC_IMPLICIT = "none", "explicit", "implicit"
 LOGON_NORMAL, LOGON_ANONYMOUS, LOGON_ASK, LOGON_KEY = "normal", "anonymous", "ask", "key"
 CHARSET_AUTO, CHARSET_UTF8, CHARSET_CUSTOM = "auto", "utf8", "custom"
-SCHEMES = ("ftp://", "ftps://", "sftp://")
+from .uris import SCHEMES, is_remote_uri  # noqa: F401 – hier weiter erreichbar
 
 
 
@@ -138,10 +138,6 @@ class ServerConfig:
         data = self.to_dict()
         data.update(changes)
         return ServerConfig.from_dict(data)
-
-
-def is_remote_uri(text: str) -> bool:
-    return isinstance(text, str) and text.startswith(SCHEMES)
 
 
 def split_uri(uri: str) -> tuple[str, str]:

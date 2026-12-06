@@ -11,8 +11,17 @@ $marker = Get-Content (Join-Path $env:ProgramFiles "PanePilot\PACKAGE")
 if ($marker -ne "winsetup") { throw "PACKAGE-Markierung fehlt ($marker)" }
 if (-not (Test-Path (Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\PanePilot.lnk"))) {
   throw "Startmenü-Eintrag fehlt" }
+# Startzeit messen (v3.4.1): PanePilot legt die Datei an, sobald das Hauptfenster da ist
+$mark = Join-Path $env:RUNNER_TEMP "pp-started.txt"
+Remove-Item $mark -ErrorAction SilentlyContinue
+$env:PANEPILOT_STARTUP_FILE = $mark
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
 $app = Start-Process -FilePath $exe -PassThru
-Start-Sleep -Seconds 15
+while (-not (Test-Path $mark) -and $sw.Elapsed.TotalSeconds -lt 90 -and -not $app.HasExited) { Start-Sleep -Milliseconds 100 }
+Write-Host ("Startzeit bis zum Hauptfenster: {0:N1} s" -f $sw.Elapsed.TotalSeconds)
+if (-not (Test-Path $mark)) { throw "Hauptfenster nicht erschienen" }
+Remove-Item Env:PANEPILOT_STARTUP_FILE
+Start-Sleep -Seconds 5
 if ($app.HasExited) { throw "PanePilot ist beim Start abgebrochen (Code $($app.ExitCode))" }
 Stop-Process -Id $app.Id -Force
 Start-Sleep -Seconds 2

@@ -9,7 +9,9 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox
 
 from . import tools as _tools
-from . import metaprofile as mp
+from .lazymod import lazy
+
+mp = lazy("panepilot.metaprofile")  # v3.4.1: Meta-Wizard-Teile erst bei Bedarf laden
 from .dialogs import ErrorListDialog, _msgbox, show_error
 from .i18n import t
 

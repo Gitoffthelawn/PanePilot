@@ -53,6 +53,18 @@ def create_app(argv: list[str] | None = None) -> QApplication:
     return app
 
 
+def close_splash() -> None:
+    """Startbild von PyInstaller (nur im Windows-Paket) schließen (v3.4.1)."""
+    try:
+        import pyi_splash  # type: ignore[import-not-found]
+    except ImportError:
+        return
+    try:
+        pyi_splash.close()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def start_hang_log(seconds: float = 5.0):
     """Hänger-Diagnose (v1.6.2): Mit PANEPILOT_HANG_LOG=1 schreibt PanePilot den Stand aller Programmteile in
     „hang.log“ im Einstellungsordner, sobald die Oberfläche länger als einige Sekunden nicht reagiert.
@@ -94,13 +106,24 @@ def main() -> int:
 
     window = MainWindow()
     window.show()
+    close_splash()  # v3.4.1: Startbild (Windows) schließen, sobald das Hauptfenster da ist
+    marker = os.environ.get("PANEPILOT_STARTUP_FILE")  # v3.4.1: Startzeit messen (Probe nach dem Bau)
+    if marker:
+        try:
+            with open(marker, "w", encoding="utf-8") as fh:
+                fh.write("shown")
+        except OSError:
+            pass
     from PySide6.QtCore import QTimer
 
+    from .lazymod import lazy, preload
+
+    # v3.4.1: seltener gebrauchte Teile (Archive, Server, Meta-Wizard, Updates) im Hintergrund nachladen
+    QTimer.singleShot(300, preload)
+    updatecheck = lazy("panepilot.updatecheck")
     QTimer.singleShot(2000, window.auto_backup)  # Sicherung beim ersten Start des Tages (F-852)
     QTimer.singleShot(3000, window.maybe_ask_for_donation)  # Bitte um Unterstützung (v0.9.11)
     QTimer.singleShot(5000, window.auto_update_check)  # einmal täglich nach Updates suchen (v1.2)
-    from . import updatecheck
-
     QTimer.singleShot(2500, lambda: updatecheck.offer_old_file_removal(window))  # alte Datei nach Update (v1.23)
     QTimer.singleShot(2600, lambda: updatecheck.offer_appimage_launcher_removal(window))  # v2.0
     from . import desktopint

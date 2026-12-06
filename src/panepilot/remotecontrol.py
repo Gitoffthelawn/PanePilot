@@ -8,8 +8,10 @@ import posixpath
 from PySide6.QtCore import QEventLoop, Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import QDialog, QMenu
 
-from . import remotefs as rf
-from . import servers as sv
+from .lazymod import lazy
+
+rf = lazy("panepilot.remotefs")  # v3.4.1: Server-Teile erst bei Bedarf laden
+sv = lazy("panepilot.servers")
 from .dialogs import confirm, show_error, show_info
 from .i18n import t
 
@@ -149,10 +151,20 @@ class RemoteMixin:
 
     # --- Grundlagen ---------------------------------------------------------------------------------------
     def _init_remote(self) -> None:
-        self.server_store = sv.ServerStore()
+        self._server_store = None  # v3.4.1: Serverliste erst bei Bedarf laden (schnellerer Start)
         self.remote_sessions: dict[str, RemoteSession] = {}
         self.server_models: dict[str, object] = {}
         self._transfers = None
+
+    @property
+    def server_store(self):
+        if self._server_store is None:
+            self._server_store = sv.ServerStore()
+        return self._server_store
+
+    @server_store.setter
+    def server_store(self, value) -> None:
+        self._server_store = value
 
     @property
     def transfers(self):

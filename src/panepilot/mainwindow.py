@@ -27,7 +27,9 @@ from . import apps as desktop_apps
 from .bars import ButtonBar, FKeyBar, layer_from_modifiers
 from .toolbar import MainToolBar, ToolbarDialog
 from .config import STATE_FILE, Settings, config_dir, load_json, save_json
-from . import archives
+from .lazymod import lazy
+
+archives = lazy("panepilot.archives")  # v3.4.1: erst bei Bedarf laden
 from .dialogs import AboutDialog, CompressDialog, CopyMoveDialog, ExtractToDialog, FavoriteEditDialog, OpenWithDialog, ask_text, confirm, show_error, show_info
 from .favorites import FAV_COLORS, FavNode, FavoritesModel, FavoritesView
 from .foldertree import FolderTreeView
@@ -43,7 +45,7 @@ from .archivecontrol import ARCHIVE_BLOCKED, ArchiveMixin
 from .metacontrol import META_ALLOWED, MODE_META, MetaWizardMixin
 from .synccontrol import MODE_SYNC, SYNC_ALLOWED, SYNC_FKEYS, SyncMixin
 from .remotecontrol import MODE_SERVERS, REMOTE_BLOCKED, RemoteMixin
-from .remotefs import is_remote_uri
+from .uris import is_remote_uri
 from .favsets import FavoriteSets
 from .sidebars import MODE_FAVORITES, MODE_OFF, MODE_TREE, SIDEBARS, SidebarHost, SidebarPane
 

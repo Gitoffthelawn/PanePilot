@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 
 from .filemodel import (COL_CREATED, COL_DATE, COL_NAME, COL_NAME_STEM, COL_SIZE, COL_TYPE, COLUMN_COUNT, COLUMN_KEYS,
                         DEFAULT_HIDDEN, NAME_COLUMNS, REMOTE_MIME, Entry, FileListModel)
-from .remotefs import is_remote_uri
+from .uris import is_remote_uri
 from .trash import TRASH_URI, is_trash_uri
 from .i18n import t
 from .icons import IconProvider
