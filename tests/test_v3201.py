@@ -135,9 +135,12 @@ def test_recycle_dirs_cached(monkeypatch, tmp_path):
     (tmp_path / "$Recycle.Bin" / "S-1").mkdir(parents=True)
     monkeypatch.setattr(winsys, "local_drive_roots", lambda: calls.append(1) or [root])
     monkeypatch.setitem(winsys._RECYCLE_CACHE, "time", 0.0)
+    monkeypatch.setitem(winsys._RECYCLE_CACHE, "roots", None)
     first = winsys.recycle_dirs("S-1")
     second = winsys.recycle_dirs("S-1")
     assert first == second == [str(tmp_path / "$Recycle.Bin" / "S-1")] and len(calls) == 1
+    (tmp_path / "$Recycle.Bin" / "S-2").mkdir()  # neu angelegter Papierkorb: sofort sichtbar (v3.4.1)
+    assert winsys.recycle_dirs("S-2") == [str(tmp_path / "$Recycle.Bin" / "S-2")] and len(calls) == 1
 
 
 def test_tree_shares_async(qapp, monkeypatch):

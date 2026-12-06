@@ -228,7 +228,7 @@ def user_sid() -> str:
         k32.CloseHandle(token)
 
 
-_RECYCLE_CACHE: dict = {"time": 0.0, "dirs": [], "sid": None}
+_RECYCLE_CACHE: dict = {"time": 0.0, "roots": None}
 RECYCLE_CACHE_S = 30.0
 
 
@@ -246,22 +246,22 @@ def local_drive_roots() -> list[str]:
 def recycle_dirs(sid: str | None = None) -> list[str]:
     """Die eigenen Papierkorb-Ordner der lokalen Laufwerke (X:\\$Recycle.Bin\\<SID>).
 
-    v3.2.1: Netzlaufwerke werden gar nicht erst angefasst, und die Liste gilt 30 Sekunden – der Papierkorb-Punkt
-    wird alle 2 Sekunden geprüft, das darf PanePilot nie aufhalten.
+    v3.2.1: Netzlaufwerke werden gar nicht erst angefasst; die Liste der lokalen Laufwerke gilt 30 Sekunden –
+    der Papierkorb-Punkt wird alle 2 Sekunden geprüft, das darf PanePilot nie aufhalten. Ob der Papierkorb-Ordner
+    existiert, wird jedes Mal geprüft (v3.4.1: ein gerade neu angelegter Papierkorb erscheint sofort).
     """
     import time
 
     sid = user_sid() if sid is None else sid
     now = time.monotonic()
     cache = _RECYCLE_CACHE
-    if cache["sid"] == sid and now - cache["time"] < RECYCLE_CACHE_S:
-        return list(cache["dirs"])
+    if now - cache["time"] >= RECYCLE_CACHE_S or cache.get("roots") is None:
+        cache.update(time=now, roots=local_drive_roots())
     out = []
-    for root in local_drive_roots():
+    for root in cache["roots"]:
         folder = os.path.join(root, "$Recycle.Bin", sid) if sid else ""
         if folder and os.path.isdir(folder):
             out.append(folder)
-    cache.update(time=now, dirs=out, sid=sid)
     return out
 
 
