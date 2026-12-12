@@ -531,6 +531,38 @@ def test_cursor_after_delete_with_name_without_extension(window, qtbot, tree, si
     assert [e.name for e in panel.selected_entries()] == ["c.txt"]
 
 
+@pytest.mark.parametrize("how", ["move", "cut_paste", "drag"])
+def test_cursor_stays_on_next_entry_after_move(window, qtbot, tree, how):
+    """Diskussion #4: Nach dem Verschieben steht der Cursor im Quellfenster auf dem nächsten Eintrag."""
+    d = tree / "c"
+    d.mkdir()
+    for n in "abcd":
+        (d / f"{n}.txt").write_text(n)
+    left, right = window.sides["left"].panel, window.sides["right"].panel
+    left.navigate(str(d))
+    window.set_active_side("left")
+    left.view.setFocus()
+    left.select_names(["b.txt"], current="b.txt")
+    with qtbot.waitSignal(window.ops.finished, timeout=5000):
+        if how == "move":
+            window.do_move_direct()
+        elif how == "cut_paste":
+            window.trigger("clip_cut")
+            window.set_active_side("right")
+            window.trigger("clip_paste")
+        else:
+            window._on_drop([str(d / "b.txt")], str(tree / "b"), Qt.DropAction.MoveAction)
+    assert (tree / "b" / "b.txt").exists() and not (d / "b.txt").exists()
+    assert left.current_entry().name == "c.txt"
+    assert right.current_entry().name == "b.txt"  # im Ziel ist der verschobene Eintrag markiert
+    # letzter Eintrag: Cursor geht auf den vorherigen
+    left.select_names(["d.txt"], current="d.txt")
+    window.set_active_side("left")
+    with qtbot.waitSignal(window.ops.finished, timeout=5000):
+        window.do_move_direct()
+    assert left.current_entry().name == "c.txt"
+
+
 def test_switching_name_column_moves_cursor(window):
     from panepilot.filemodel import COL_NAME, COL_NAME_STEM
 

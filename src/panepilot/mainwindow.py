@@ -1491,6 +1491,8 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
         if not os.path.isdir(target):
             show_error(self, t("title.move" if move else "title.copy"), t("error.target_missing", path=target))
             return
+        if move:
+            self._remember_cursor_after_move([e.path for e in entries])
         self.ops.start(MOVE if move else COPY, [e.path for e in entries], target)
 
     def do_copy(self) -> None:
@@ -1971,9 +1973,9 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
         self._remember_cursor_after_delete(entries)
         self.ops.start(DELETE, [e.path for e in entries])
 
-    def _remember_cursor_after_delete(self, entries) -> None:
+    def _remember_cursor_after_delete(self, entries, panel=None) -> None:
         """Nach dem Löschen den Cursor auf den nächsten verbleibenden Eintrag setzen."""
-        panel = self.active
+        panel = panel or self.active
         names = {e.name for e in entries}
         rows = [panel.model.row_of(n) for n in names]
         start = max(rows) + 1 if rows else 0
@@ -1988,6 +1990,18 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
                     following = e.name
                     break
         panel.setProperty("cursor_after_delete", following)
+
+    def _remember_cursor_after_move(self, paths: list[str]) -> None:
+        """Diskussion #4: Nach dem Verschieben steht der Cursor im Quellfenster auf dem nächsten
+        verbleibenden Eintrag – wie nach dem Löschen (Verschieben-Befehl, Ausschneiden/Einfügen, Ziehen)."""
+        wanted = {os.path.normpath(p) for p in paths}
+        for s in self.sides.values():
+            panel = s.panel
+            if panel.in_remote or panel.in_archive or panel.in_trash:
+                continue
+            moved = [e for e in panel.model.entries() if not e.is_parent and os.path.normpath(e.path) in wanted]
+            if moved:
+                self._remember_cursor_after_delete(moved, panel)
 
     def do_open(self) -> None:
         self.active.open_current()
@@ -2562,6 +2576,8 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
         paths = [p for p in paths if p and os.path.lexists(p)]
         if not paths:
             return
+        if cut:
+            self._remember_cursor_after_move(paths)
         self.ops.start(MOVE if cut else COPY, paths, self.active.current_path)
         if cut:
             QApplication.clipboard().clear()
@@ -3155,6 +3171,8 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
         kind = MOVE if action == Qt.DropAction.MoveAction else COPY
         if kind == MOVE and any(self._in_trash_dir(p) for p in paths):
             kind = COPY  # aus dem Papierkorb nur kopieren (F-409)
+        if kind == MOVE:
+            self._remember_cursor_after_move(paths)
         self.ops.start(kind, paths, target)
 
     # --- Papierkorb ------------------------------------------------------------------------
@@ -3655,9 +3673,9 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
             panel = s.panel
             follow = panel.property("cursor_after_delete")
             panel.refresh()
-            if kind in (TRASH, DELETE) and follow:
+            if kind in (TRASH, DELETE, MOVE) and follow:
                 panel.select_names([], current=follow)
-                panel.setProperty("cursor_after_delete", None)
+            panel.setProperty("cursor_after_delete", None)
             if kind in (COPY, MOVE, COMPRESS, EXTRACT, DUPLICATE) and created and os.path.normpath(panel.current_path) == os.path.normpath(target):
                 panel.select_names(created, current=created[0])
         for m in self.fav_sets.loaded_models():
