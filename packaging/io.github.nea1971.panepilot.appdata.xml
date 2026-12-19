@@ -52,6 +52,9 @@
     <binary>PanePilot</binary>
   </provides>
   <releases>
+    <release version="3.4.2" date="2026-12-19">
+      <description><p>Unreachable network paths are checked for a few seconds only (no more long waits at startup); cursor stays on the next file after moving.</p></description>
+    </release>
     <release version="3.4.1" date="2026-12-06">
       <description><p>Faster start: rarely used parts load on demand or in the background; Windows splash screen and faster loading with virus scanners.</p></description>
     </release>
