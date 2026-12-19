@@ -21,7 +21,7 @@ Open the settings via **File ▸ Settings ▸ Settings …** or the gear button.
 ## File view
 - **Size unit**: how file sizes are shown.
 - **System files** (Windows only): **Show protected system files** – files with both “Hidden” and “System” attributes (e.g. `NTUSER.DAT`, `pagefile.sys`) appear only with this, and only while hidden files are shown.
-- **Network** (Windows only): **Search the network in the folder tree** – lists the computers found under “Network”; off: only the servers you added yourself.
+- **Network**: **Search the network in the folder tree** (Windows only) – lists the computers found under “Network”; off: only the servers you added yourself. **Wait time for unreachable network paths** (default 3 seconds, 1–60) – how long PanePilot checks a share, a network drive or (Linux) a mounted network share (SMB/CIFS, NFS, SSHFS, Nautilus) before treating it as unreachable. At startup your home folder opens instead (the network path stays in the history, **Back** takes you there), otherwise the current folder stays; a note appears in the status bar.
 - **File lists**: **Alternating row colours** (default off) and **Grid lines between columns** (vertical lines through the whole list, default on).
 - **Sorting favorites**: order for “Sort by name” – **Folders first** (default), **Favorites first** or **Mixed**.
 - **Columns**: column profiles with visible columns and alignment; the default profile for the left and the right panel.

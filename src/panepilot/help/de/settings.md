@@ -21,7 +21,7 @@ Die Einstellungen öffnet man über **Datei ▸ Einstellungen ▸ Einstellungen 
 ## Dateiansicht
 - **Größeneinheit**: wie Dateigrößen angezeigt werden.
 - **Systemdateien** (nur Windows): **Geschützte Systemdateien anzeigen** – Dateien mit den Attributen „Versteckt“ und „System“ (z. B. `NTUSER.DAT`, `pagefile.sys`) erscheinen nur damit, und nur, wenn versteckte Dateien angezeigt werden.
-- **Netzwerk** (nur Windows): **Netzwerk im Ordnerbaum durchsuchen** – zeigt unter „Netzwerk“ die gefundenen Rechner; aus: nur die selbst eingetragenen Server.
+- **Netzwerk**: **Netzwerk im Ordnerbaum durchsuchen** (nur Windows) – zeigt unter „Netzwerk“ die gefundenen Rechner; aus: nur die selbst eingetragenen Server. **Wartezeit für nicht erreichbare Netzwerkpfade** (Standard 3 Sekunden, 1–60) – so lange prüft PanePilot eine Freigabe, ein Netzlaufwerk oder (Linux) eine eingehängte Netzwerk-Freigabe (SMB/CIFS, NFS, SSHFS, Nautilus), bevor es sie als nicht erreichbar ansieht. Beim Start öffnet sich dann der Benutzerordner (der Netzwerkpfad bleibt im Verlauf, **Zurück** führt wieder hin), sonst bleibt der bisherige Ordner stehen; ein Hinweis erscheint unten in der Statuszeile.
 - **Dateilisten**: **Abwechselnde Zeilenfarben** (Vorgabe aus) und **Rasterlinien zwischen den Spalten** (senkrechte Linien durch die ganze Liste, Vorgabe an).
 - **Favoriten sortieren**: Reihenfolge für „Nach Name sortieren“ – **Ordner zuerst** (Vorgabe), **Favoriten zuerst** oder **Gemischt**.
 - **Spalten**: Spaltenprofile mit sichtbaren Spalten und Ausrichtung, dazu das Standardprofil für das linke und das rechte Panel.

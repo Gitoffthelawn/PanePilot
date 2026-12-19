@@ -1918,5 +1918,10 @@
   "settings.fav_sort_hint": "Für „Nach Nam sortiern“ im Kontextmenü vo die Favoritn. Sortiert werd jeweils zwischn zwa Trennlinien; die Linien bleibn, wo’s sen.",
   "action.fav_popup": "Favoritn-Menü …",
   "favorites.popup_empty": "(ka Favoritn)",
-  "archive.format_read_only": "Dateia vo derra Art ko PanePilot nur oschaua und auspacka, aber net verändern."
+  "archive.format_read_only": "Dateia vo derra Art ko PanePilot nur oschaua und auspacka, aber net verändern.",
+  "settings.net_timeout": "Wardezeid für Nedzwerkpfad, die ned erreichbar sinn:",
+  "settings.net_timeout_hint": "So lang browierd PanePilot a Freigab odder a Nedzlaufwerk, bevor's sachd: ned erreichbar. Beim Schdard gehd dann der Benudzerordner auf, sonsd bleibd der bisherige Ordner schdeh.",
+  "settings.seconds": "Sekundn",
+  "net.unreachable": "{path} is ned erreichbar.",
+  "net.unreachable_home": "{path} is ned erreichbar – Benudzerordner is aufgmachd."
 }

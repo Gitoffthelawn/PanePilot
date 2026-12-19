@@ -1918,5 +1918,10 @@
   "settings.fav_sort_hint": "Para «Ordenar por nombre» en el menú contextual de favoritos. Se ordena entre dos líneas separadoras; las líneas se quedan en su sitio.",
   "action.fav_popup": "Menú de favoritos …",
   "favorites.popup_empty": "(sin favoritos)",
-  "archive.format_read_only": "PanePilot solo puede ver y extraer archivos de este tipo, no modificarlos."
+  "archive.format_read_only": "PanePilot solo puede ver y extraer archivos de este tipo, no modificarlos.",
+  "settings.net_timeout": "Tiempo de espera para rutas de red no accesibles:",
+  "settings.net_timeout_hint": "Tiempo que PanePilot comprueba un recurso compartido o unidad de red antes de considerarlo no accesible. Al iniciar se abre la carpeta personal; en otro caso se mantiene la carpeta actual.",
+  "settings.seconds": "segundos",
+  "net.unreachable": "{path} no está accesible.",
+  "net.unreachable_home": "{path} no está accesible: se abrió la carpeta personal."
 }

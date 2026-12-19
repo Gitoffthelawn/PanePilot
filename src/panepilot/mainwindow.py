@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QSplitter,
 )
 
-from . import __version__
+from . import __version__, netcheck
 from .actions import (ACTION_DEFS, ACTIONS_BY_ID, ALL_FKEYS, FKEY_DEFAULTS, FKEYS, GNOME_RESERVED, LAYERS,
                       NOT_ASSIGNABLE, KeyMap, split_fkey)
 from . import apps as desktop_apps
@@ -247,6 +247,9 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
 
         _tools.configure(self.settings.get("tool_paths"))
         _tools.install_windows_subprocess_defaults()
+        from . import netcheck as _netcheck  # v3.4.2 (L-4472): Wartezeit für Netzwerkpfade
+
+        _netcheck.set_timeout(self.settings.get("net_timeout"))
         if IS_WINDOWS:  # v3.0.1 (L-4052): Netzwerk im Ordnerbaum
             from . import netbrowse
 
@@ -383,6 +386,7 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
         panel.remote_closed.connect(lambda sess, n=name: self._on_remote_closed(n, sess))
         panel.open_file_requested.connect(self._open_file)
         panel.message.connect(lambda title, text: show_error(self, title, text))
+        panel.status_message.connect(lambda text: self.statusBar().showMessage(text, 10000))  # v3.4.2 (L-4471)
         panel.filter_changed.connect(lambda n=name: self._on_filter_changed(n))
         panel.tab_menu_requested.connect(lambda i, pos, n=name: self._tab_menu(n, i, pos))
         panel.tabs_always = bool(self.settings.get("tabs_always"))
@@ -3724,8 +3728,13 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
                 except (TypeError, ValueError):
                     pass
             path = st.get("path") if isinstance(st.get("path"), str) else home
+            has_tabs = isinstance(st.get("tabs"), dict) and len(st["tabs"].get("tabs") or []) > 0
             if self.mounts.needs_mount(path) is not None:
                 # Ausgehängte Freigabe nicht von selbst einhängen (F-500): persönlicher Ordner
+                s.panel.navigate(home)
+            elif netcheck.net_root(path) is not None and (has_tabs or not s.panel._net_reachable(path, home=True)):
+                # v3.4.2 (L-4470): Netzwerkpfad nicht anfassen, wenn gleich die Reiter folgen (die prüfen selbst)
+                # bzw. wenn die Freigabe nicht antwortet – sonst wartet der Start bis zu Minuten
                 s.panel.navigate(home)
             else:
                 s.panel.navigate(nearest_existing_dir(path))

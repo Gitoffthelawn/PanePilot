@@ -1918,5 +1918,10 @@
   "settings.fav_sort_hint": "Für „Nach Name sortiern“ im Kontextmenü vor Favoritn. Sortiert wird jeweils zwischn zwee Trennlinien; de Linien bleibn an ihrer Stelle.",
   "action.fav_popup": "Favoritn-Menü …",
   "favorites.popup_empty": "(keene Favoritn)",
-  "archive.format_read_only": "Dateien dor Art kann PanePilot nur angucken und auspacken, aber nich verändern."
+  "archive.format_read_only": "Dateien dor Art kann PanePilot nur angucken und auspacken, aber nich verändern.",
+  "settings.net_timeout": "Wartezeit für Netzwerkpfade, die mor ni erreichd:",
+  "settings.net_timeout_hint": "So lange guckt PanePilot bei ä Freigabe oder ä Netzlaufwerk, bevor's sachd: ni erreichbar. Beim Start gehd dann dor Benutzerordner uff, sonst bleibt dor bisherche Ordner stehn.",
+  "settings.seconds": "Seggunden",
+  "net.unreachable": "{path} is ni erreichbar.",
+  "net.unreachable_home": "{path} is ni erreichbar – Benutzerordner uffgemacht."
 }

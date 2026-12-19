@@ -1918,5 +1918,10 @@
   "settings.fav_sort_hint": "Pour « Trier par nom » dans le menu contextuel des favoris. Le tri se fait entre deux séparateurs ; les séparateurs restent en place.",
   "action.fav_popup": "Menu des favoris …",
   "favorites.popup_empty": "(aucun favori)",
-  "archive.format_read_only": "PanePilot peut seulement afficher et extraire ce type de fichier, pas le modifier."
+  "archive.format_read_only": "PanePilot peut seulement afficher et extraire ce type de fichier, pas le modifier.",
+  "settings.net_timeout": "Délai d'attente pour les chemins réseau inaccessibles :",
+  "settings.net_timeout_hint": "Durée pendant laquelle PanePilot vérifie un partage ou un lecteur réseau avant de le considérer comme inaccessible. Au démarrage, le dossier personnel s'ouvre à la place ; sinon le dossier actuel reste affiché.",
+  "settings.seconds": "secondes",
+  "net.unreachable": "{path} n'est pas accessible.",
+  "net.unreachable_home": "{path} n'est pas accessible – dossier personnel ouvert."
 }

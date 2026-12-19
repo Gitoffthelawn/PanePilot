@@ -198,6 +198,7 @@ class Settings:
         "terminal_custom": "",  # eigener Befehl, {folder} = Ordner
         "show_protected_system": False,  # v3.0 (L-4022): geschützte Systemdateien (Windows)
         "net_browse": True,  # v3.0.1 (L-4053): Netzwerk im Ordnerbaum durchsuchen (Windows)
+        "net_timeout": 3,  # v3.4.2 (L-4472): Sekunden, die PanePilot auf einen Netzwerkpfad wartet (1–60)
         "net_servers": [],  # v3.0.1 (L-4052): selbst eingetragene Server
         "tool_paths": {},  # v3.1 (L-4111): eigene Pfade der Zusatzprogramme
         "theme": "system",  # v3.2 (L-4200): system | light | dark

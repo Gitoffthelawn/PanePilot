@@ -1918,5 +1918,10 @@
   "settings.fav_sort_hint": "For “Sort by name” in the favorites context menu. Sorting happens between two separator lines; the lines stay in place.",
   "action.fav_popup": "Favorites menu …",
   "favorites.popup_empty": "(no favorites)",
-  "archive.format_read_only": "PanePilot can only view and extract files of this kind, not change them."
+  "archive.format_read_only": "PanePilot can only view and extract files of this kind, not change them.",
+  "settings.net_timeout": "Wait time for unreachable network paths:",
+  "settings.net_timeout_hint": "How long PanePilot checks a share or network drive before treating it as unreachable. At startup your home folder opens instead; otherwise the current folder stays.",
+  "settings.seconds": "seconds",
+  "net.unreachable": "{path} is not reachable.",
+  "net.unreachable_home": "{path} is not reachable – home folder opened."
 }

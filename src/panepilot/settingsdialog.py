@@ -183,7 +183,7 @@ class SettingsDialog(QDialog):
 
         if _sys.platform.startswith("win"):  # v3.0 (L-4022)
             page.add_section(t("settings.sec_system_files"), self._system_files_section())
-            page.add_section(t("settings.sec_network"), self._network_section())
+        page.add_section(t("settings.sec_network"), self._network_section())  # v3.4.2: auch unter Linux
         # Reiter „Meta-Wizard“: ReplayGain
         page = self._page("meta", t("settings.tab_meta"))
         page.add_section(t("settings.sec_replaygain"), self._replaygain_section())
@@ -367,13 +367,33 @@ class SettingsDialog(QDialog):
     def _network_section(self) -> QWidget:
         from PySide6.QtWidgets import QCheckBox
 
+        import sys as _sys
+
+        from . import netcheck
+
         w = QWidget(self)
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
-        self.net_browse = QCheckBox(t("settings.net_browse"), w)  # v3.0.1 (L-4053)
-        self.net_browse.setChecked(bool(self.window.settings.get("net_browse")))
-        lay.addWidget(self.net_browse)
-        lay.addWidget(self._hint(t("settings.net_browse_hint"), w))
+        if _sys.platform.startswith("win"):
+            self.net_browse = QCheckBox(t("settings.net_browse"), w)  # v3.0.1 (L-4053)
+            self.net_browse.setChecked(bool(self.window.settings.get("net_browse")))
+            lay.addWidget(self.net_browse)
+            lay.addWidget(self._hint(t("settings.net_browse_hint"), w))
+        # v3.4.2 (L-4472): Wartezeit für nicht erreichbare Netzwerkpfade
+        self.net_timeout = QSpinBox(w)
+        self.net_timeout.setRange(netcheck.MIN_TIMEOUT, netcheck.MAX_TIMEOUT)
+        self.net_timeout.setSuffix(" " + t("settings.seconds"))
+        try:
+            value = int(self.window.settings.get("net_timeout") or netcheck.DEFAULT_TIMEOUT)
+        except (TypeError, ValueError):
+            value = netcheck.DEFAULT_TIMEOUT
+        self.net_timeout.setValue(value)
+        row = QHBoxLayout()
+        row.addWidget(QLabel(t("settings.net_timeout"), w))
+        row.addWidget(self.net_timeout)
+        row.addStretch(1)
+        lay.addLayout(row)
+        lay.addWidget(self._hint(t("settings.net_timeout_hint"), w))
         return w
 
     # --- Archive (v2.2, L-3206) ------------------------------------------------------------------------
@@ -1431,6 +1451,10 @@ class SettingsDialog(QDialog):
 
                 s.set("net_browse", self.net_browse.isChecked())
                 netbrowse.instance().refresh()
+        from . import netcheck
+
+        s.set("net_timeout", self.net_timeout.value())  # v3.4.2 (L-4472)
+        netcheck.set_timeout(self.net_timeout.value())
         from . import tools  # v3.1 (L-4111)
 
         own_tools = {n: e.text().strip() for n, e in self.tool_edits.items() if e.text().strip()}

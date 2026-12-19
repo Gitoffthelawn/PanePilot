@@ -20,6 +20,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QDrag
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCompleter,
     QFileSystemModel,
     QFrame,
@@ -575,6 +576,7 @@ class FilePanel(QWidget):
     archive_open_requested = Signal(object)  # Datei in einem Archiv öffnen (v2.2)
     remote_closed = Signal(object)  # Sitzung wurde getrennt
     message = Signal(str, str)  # Titel, Text
+    status_message = Signal(str)  # kurzer Hinweis in der Statuszeile (v3.4.2)
     columns_changed = Signal()  # Spalten verschoben/Breite/ein-/ausgeblendet/Ausrichtung
     profile_chosen = Signal(str)  # Spaltenprofil im Kopf-Kontextmenü gewählt
     new_profile_requested = Signal()
@@ -998,6 +1000,8 @@ class FilePanel(QWidget):
             if getattr(self, "_restoring_tabs", False) and self.mounts is not None and \
                     self.mounts.needs_mount(path) is not None:
                 path = os.path.expanduser("~")  # beim Start keine Freigabe von selbst einhängen (F-500)
+            if self._net_unreachable_to_home(path, st):
+                return  # v3.4.2 (L-4470): Freigabe antwortet nicht – Benutzerordner statt Warten
             if getattr(self, "_restoring_tabs", False) and not os.path.isdir(path):
                 from . import archivefs
 
@@ -1012,6 +1016,38 @@ class FilePanel(QWidget):
             self.filter_changed.emit()
         finally:
             self._applying_tab = False
+
+    def _net_unreachable_to_home(self, path: str, st) -> bool:
+        """v3.4.2 (L-4470–L-4473): Ist der Reiter-Ordner ein nicht erreichbarer Netzwerkpfad, öffnet sich der
+        Benutzerordner. Der Netzwerkpfad bleibt im Verlauf – „Zurück“ führt wieder hin."""
+        from . import netcheck
+
+        if is_remote_uri(path) or netcheck.net_root(path) is None or self._net_reachable(path, home=True):
+            return False
+        home = os.path.expanduser("~")
+        self.navigate(home, add_history=False)
+        hist = list(st.history) if st.history else [path]
+        pos = min(max(st.pos if st.history else 0, 0), len(hist) - 1)
+        self.set_history_state(hist[:pos + 1] + [self.current_path], pos + 1)
+        self.filter_changed.emit()
+        return True
+
+    def _net_reachable(self, path: str, home: bool = False) -> bool:
+        """Netzwerkpfad höchstens die eingestellte Zeit prüfen (L-4470); bei „nicht erreichbar“ Hinweis in der
+        Statuszeile statt einer Meldung zum Wegklicken (L-4471). Lokale Pfade: sofort True."""
+        from . import netcheck
+
+        root = netcheck.net_root(path)
+        if root is None:
+            return True
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            ok = netcheck.reachable(path)
+        finally:
+            QApplication.restoreOverrideCursor()
+        if not ok:
+            self.status_message.emit(t("net.unreachable_home" if home else "net.unreachable", path=root))
+        return ok
 
     def ensure_first_tab(self) -> None:
         """Der erste Reiter entsteht mit dem ersten Ordner."""
@@ -1292,6 +1328,8 @@ class FilePanel(QWidget):
             self.close_remote(navigate_away=False)  # Verbindung endet beim Wechsel ins Lokale (L-346)
         if is_trash_uri(path):
             return self._show_trash(add_history)
+        if not self._net_reachable(path):
+            return False  # v3.4.2 (L-4474): tote Freigabe – nicht bis zu einer Minute einfrieren
         from .platform import IS_WINDOWS
 
         unc = False
@@ -1462,6 +1500,8 @@ class FilePanel(QWidget):
             self.list_widget().verticalScrollBar().setValue(scroll)
             self._update_status()
             return
+        if not self._net_reachable(self.current_path):
+            return  # v3.4.2: Freigabe ist weg – Liste bleibt stehen, Hinweis in der Statuszeile
         if not os.path.isdir(self.current_path):
             self.navigate(nearest_existing_dir(self.current_path))
             return
