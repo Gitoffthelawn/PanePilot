@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import sys
 
 from PySide6.QtWidgets import QApplication, QFileDialog
 
@@ -130,7 +131,8 @@ def test_settings_layout_and_display_toggles(window):  # noqa: F811
     assert [dlg.tabs.tabText(i) for i in range(dlg.tabs.count())] == ["Allgemein", "Dateiansicht", "Meta-Wizard", "Zusatzprogramme"]
     general = dlg.pages["general"]
     assert [general.nav.item(i).text() for i in range(general.nav.count())] == ["Sprache", "Sicherung", "Darstellung", "Erscheinungsbild", "Updates", "FTP-Server", "Terminal"]
-    assert [g.title() for g in dlg.pages["view"].groups] == ["Größeneinheit", "Dateilisten", "Favoriten sortieren", "Spalten", "Reiter", "Archive"]  # Reiter: v2.1, Archive: v2.2
+    assert [g.title() for g in dlg.pages["view"].groups]  == ["Größeneinheit", "Dateilisten", "Favoriten sortieren", "Spalten", "Reiter", "Archive"] + \
+        (["Systemdateien"] if sys.platform.startswith("win") else []) + ["Netzwerk"]  # Reiter: v2.1, Archive: v2.2, Netzwerk: v3.4.2
     assert [g.title() for g in dlg.pages["meta"].groups] == ["ReplayGain", "Online-Daten für Filme",
                                                          "Untertitel (OpenSubtitles)"]
     dlg.resize(900, 500)

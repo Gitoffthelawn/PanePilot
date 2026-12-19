@@ -11,6 +11,7 @@ auf eingehängten Netzwerk-Dateisystemen (cifs, nfs, sshfs, Freigaben aus Nautil
 from __future__ import annotations
 
 import os
+import posixpath
 import threading
 import time
 
@@ -81,7 +82,7 @@ def linux_net_root(path: str, mounts: list[tuple[str, str]] | None = None) -> st
     """Einhängepunkt des Netzwerk-Dateisystems, auf dem path liegt, sonst None."""
     if not path or not path.startswith("/"):
         return None
-    p = os.path.normpath(path)
+    p = posixpath.normpath(path)  # auch unter Windows (Tests) mit „/“
     best, best_type = None, ""
     for point, fstype in (mounts if mounts is not None else linux_mounts()):
         if p == point or p.startswith(point.rstrip("/") + "/"):
@@ -92,7 +93,7 @@ def linux_net_root(path: str, mounts: list[tuple[str, str]] | None = None) -> st
         if best_type == "fuse.gvfsd-fuse":
             rest = p[len(best):].strip("/").split("/")
             if rest and rest[0]:
-                return os.path.join(best, rest[0])
+                return posixpath.join(best, rest[0])
             return None  # der gvfs-Ordner selbst ist lokal
         return best
     return None
