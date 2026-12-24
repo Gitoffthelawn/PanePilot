@@ -52,6 +52,9 @@
     <binary>PanePilot</binary>
   </provides>
   <releases>
+    <release version="3.4.3" date="2026-12-24">
+      <description><p>Security update of the PDF library used for text search and metadata in PDF files.</p></description>
+    </release>
     <release version="3.4.2" date="2026-12-19">
       <description><p>Unreachable network paths are checked for a few seconds only (no more long waits at startup); cursor stays on the next file after moving.</p></description>
     </release>
