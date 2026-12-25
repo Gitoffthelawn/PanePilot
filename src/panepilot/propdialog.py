@@ -580,8 +580,9 @@ class PropertiesDialog(QDialog):
         from .dialogs import OpenWithDialog, show_error
 
         mime = apps.mime_of(path)
-        ext = os.path.splitext(path)[1].lower()
-        dlg = OpenWithDialog(self, apps.all_apps(), os.path.basename(path), default_for=ext or mime,
+        # Linux ordnet Programme dem Dateityp zu, nicht der Endung (unbekannte Endungen gelten z. B. als Text)
+        kind = QMimeDatabase().mimeTypeForName(mime).comment() or mime
+        dlg = OpenWithDialog(self, apps.all_apps(), os.path.basename(path), default_for=kind,
                              current=apps.default_app_id(mime))
         if dlg.exec() != dlg.DialogCode.Accepted or dlg.selected_app() is None:
             return

@@ -1927,7 +1927,7 @@
   "props.open_with": "Открывается в:",
   "props.open_with_change": "Изменить …",
   "props.open_with_none": "нет программы по умолчанию",
-  "open_with.choose_default": "Программа по умолчанию для файлов {type}:",
+  "open_with.choose_default": "Программа по умолчанию для всех файлов типа «{type}»:",
   "button.set_default": "Сделать по умолчанию",
   "error.open_with_dialog": "Не удалось открыть окно «Открыть с помощью» для\n{path}"
 }

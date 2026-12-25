@@ -1927,7 +1927,7 @@
   "props.open_with": "Effnen mit:",
   "props.open_with_change": "Ändern …",
   "props.open_with_none": "geen Standardbrogramm",
-  "open_with.choose_default": "Standardbrogramm for {type}-Dadeien:",
+  "open_with.choose_default": "Standardbrogramm for alle Dadeien vom Typ „{type}“:",
   "button.set_default": "Als Standard feslechn",
   "error.open_with_dialog": "Das Fensder „Effnen mit“ ging ni uff for\n{path}"
 }

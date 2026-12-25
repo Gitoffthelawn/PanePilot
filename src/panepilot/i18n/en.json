@@ -1927,7 +1927,7 @@
   "props.open_with": "Opens with:",
   "props.open_with_change": "Change …",
   "props.open_with_none": "no default program",
-  "open_with.choose_default": "Default program for {type} files:",
+  "open_with.choose_default": "Default program for all files of type “{type}”:",
   "button.set_default": "Set as default",
   "error.open_with_dialog": "The “Open with” window could not be opened for\n{path}"
 }

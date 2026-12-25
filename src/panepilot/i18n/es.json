@@ -1927,7 +1927,7 @@
   "props.open_with": "Se abre con:",
   "props.open_with_change": "Cambiar …",
   "props.open_with_none": "sin programa predeterminado",
-  "open_with.choose_default": "Programa predeterminado para archivos {type}:",
+  "open_with.choose_default": "Programa predeterminado para todos los archivos de tipo «{type}»:",
   "button.set_default": "Establecer como predeterminado",
   "error.open_with_dialog": "No se pudo abrir la ventana «Abrir con» para\n{path}"
 }

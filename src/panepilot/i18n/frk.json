@@ -1927,7 +1927,7 @@
   "props.open_with": "Aufmachn mit:",
   "props.open_with_change": "Ändern …",
   "props.open_with_none": "ka Standardprogramm",
-  "open_with.choose_default": "Standardprogramm für {type}-Dateien:",
+  "open_with.choose_default": "Standardprogramm für alle Dateien vom Typ „{type}“:",
   "button.set_default": "Als Standard nehma",
   "error.open_with_dialog": "Des Fensder „Aufmachn mit“ is ned aufganga für\n{path}"
 }

@@ -480,7 +480,9 @@ class OpenWithDialog(QDialog):
         self._apps = apps
         layout = QVBoxLayout(self)
         label = t("open_with.choose_default", type=default_for) if default_for else t("open_with.choose", name=file_label)
-        layout.addWidget(QLabel(label, self))
+        head = QLabel(label, self)
+        head.setWordWrap(True)
+        layout.addWidget(head)
         self.search = QLineEdit(self)
         self.search.setPlaceholderText(t("open_with.search"))
         self.search.textChanged.connect(self._filter)

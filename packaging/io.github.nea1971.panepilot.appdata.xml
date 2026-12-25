@@ -52,6 +52,9 @@
     <binary>PanePilot</binary>
   </provides>
   <releases>
+    <release version="3.4.4" date="2026-12-25">
+      <description><p>Properties show and change the default program of a file type; "Other application" works with spaces in the path on Windows.</p></description>
+    </release>
     <release version="3.4.3" date="2026-12-24">
       <description><p>Security update of the PDF library used for text search and metadata in PDF files.</p></description>
     </release>
