@@ -394,9 +394,22 @@ def split_command(command: str) -> list[str]:
     return parts
 
 
+_UNQUOTED_EXE = re.compile(r"^((?:[A-Za-z]:|\\\\|%)[^\"]*?\.(?:exe|com|bat|cmd))(?=\s|$)", re.IGNORECASE)
+
+
+def split_app_command(command: str) -> list[str]:
+    """Wie split_command, aber für Programme aus der Registry: Dort steht der Programmpfad oft ohne
+    Anführungszeichen (C:\\Program Files\\X\\x.exe %1) und darf nicht am Leerzeichen zerfallen (v3.4.4, L-4491)."""
+    command = command.strip()
+    m = _UNQUOTED_EXE.match(command)
+    if m is None or " " not in m.group(1):
+        return split_command(command)
+    return [m.group(1)] + split_command(command[m.end():])
+
+
 def build_args(command: str, files: list[str]) -> list[list[str]]:
     """Programm-Aufrufe: %1/%L/%V je Datei, %* für alle; ohne Platzhalter wird die Datei angehängt."""
-    parts = [os.path.expandvars(p) for p in split_command(command)]
+    parts = [os.path.expandvars(p) for p in split_app_command(command)]
     if not parts:
         return []
     if any("%*" in p for p in parts):
@@ -466,7 +479,7 @@ def _friendly(name_or_ref: str) -> str:
 
 
 def _exe_of(command: str) -> str:
-    parts = split_command(command)
+    parts = split_app_command(command)
     return os.path.expandvars(parts[0]) if parts else ""
 
 
@@ -582,15 +595,111 @@ def launch(app: WinApp, files: list[str]) -> bool:
     return ok
 
 
-def open_as_dialog(path: str) -> bool:
-    """„Andere App …“: das Windows-Fenster „Öffnen mit“."""
-    import subprocess
+def default_app(path: str) -> WinApp | None:
+    """Standardprogramm für den Dateityp, wie Windows es beim Doppelklick nimmt (v3.4.4, L-4492); None = keins."""
+    ext = os.path.splitext(path)[1].lower()
+    if not IS_WINDOWS or not ext:
+        return None
 
+    def query(what: int) -> str:
+        size = ctypes.c_uint32(1024)
+        buf = ctypes.create_unicode_buffer(size.value)
+        hr = _wapi().shlwapi.AssocQueryStringW(0, what, ctypes.c_wchar_p(ext), None, buf, ctypes.byref(size))
+        return buf.value if hr == 0 else ""
+
+    exe, name = query(2), query(4)  # ASSOCSTR_EXECUTABLE, ASSOCSTR_FRIENDLYAPPNAME
+    if os.path.basename(exe).lower() == "openwith.exe" or not (exe or name):
+        return None  # Windows fragt dann selbst nach einem Programm
+    return WinApp(name or _exe_display_name(exe), "", exe)
+
+
+def open_as_dialog(path: str, hwnd: int = 0) -> bool:
+    """„Andere Anwendung …“: das Windows-Fenster „Öffnen mit“ mit „Immer“ und „Nur einmal“.
+
+    v3.4.4 (L-4490): über die Shell statt über „rundll32 … OpenAs_RunDLL“ – das kam mit Anführungszeichen nicht
+    zurecht, bei Leerzeichen im Pfad passierte deshalb nichts. SEE_MASK_INVOKEIDLIST ist nötig, sonst meldet Windows
+    bei bekannten Dateitypen „keine App zugeordnet“.
+    """
+    if not IS_WINDOWS:
+        return False
+    import subprocess
+    from ctypes import wintypes as w
+
+    class ExecuteInfo(ctypes.Structure):
+        _fields_ = [("cbSize", w.DWORD), ("fMask", w.ULONG), ("hwnd", w.HWND), ("lpVerb", w.LPCWSTR),
+                    ("lpFile", w.LPCWSTR), ("lpParameters", w.LPCWSTR), ("lpDirectory", w.LPCWSTR),
+                    ("nShow", ctypes.c_int), ("hInstApp", w.HINSTANCE), ("lpIDList", ctypes.c_void_p),
+                    ("lpClass", w.LPCWSTR), ("hkeyClass", w.HKEY), ("dwHotKey", w.DWORD), ("hIcon", w.HANDLE),
+                    ("hProcess", w.HANDLE)]
+
+    path = os.path.normpath(path)
+    info = ExecuteInfo()
+    info.cbSize = ctypes.sizeof(info)
+    info.fMask = 0x0C | 0x100  # SEE_MASK_INVOKEIDLIST | SEE_MASK_NOASYNC
+    info.hwnd = hwnd or None
+    info.lpVerb = "openas"
+    info.lpFile = path
+    info.nShow = 1
     try:
-        subprocess.Popen(["rundll32.exe", "shell32.dll,OpenAs_RunDLL", path])
+        shell32 = ctypes.WinDLL("shell32", use_last_error=True)  # type: ignore[attr-defined]
+        shell32.ShellExecuteExW.argtypes = [ctypes.POINTER(ExecuteInfo)]
+        if shell32.ShellExecuteExW(ctypes.byref(info)) or ctypes.get_last_error() == 1223:  # 1223 = abgebrochen
+            return True
+    except (AttributeError, OSError):
+        pass
+    if not os.path.exists(path):
+        return False
+    try:  # Rückfall: alter Aufruf, der Pfad muss dort ohne Anführungszeichen stehen
+        subprocess.Popen("rundll32.exe shell32.dll,OpenAs_RunDLL " + path)
         return True
     except OSError:
         return False
+
+
+def choose_default_app(path: str, hwnd: int = 0) -> bool:
+    """Windows-Fenster „Standard-App für .xyz-Dateien auswählen“ (v3.4.4, L-4493). Öffnet die Datei nicht.
+
+    Blockiert, bis das Fenster zu ist – deshalb in einem Hintergrund-Faden aufrufen. Die Schnittstelle ist nicht
+    dokumentiert (Chromium nutzt sie ebenso); False, wenn es sie nicht gibt oder sie scheitert.
+    """
+    ext = os.path.splitext(path)[1]
+    if not IS_WINDOWS or not ext:
+        return False
+    import uuid
+    import winreg
+    from ctypes import wintypes as w
+
+    def guid(text: str):
+        return (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID(text).bytes_le)
+
+    clsid = _reg_value(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\OpenWith",
+                       "OpenWithLauncher")
+    if not clsid:
+        return False
+    ole32 = ctypes.WinDLL("ole32")  # type: ignore[attr-defined]
+    started = ole32.CoInitializeEx(None, 2) in (0, 1)  # COINIT_APARTMENTTHREADED
+    try:
+        obj = ctypes.c_void_p()
+        hr = ole32.CoCreateInstance(guid(clsid), None, 4, guid("6A283FE2-ECFA-4599-91C4-E80957137B26"),
+                                    ctypes.byref(obj))
+        if hr != 0 or not obj:
+            return False
+        ctypes.windll.user32.AllowSetForegroundWindow(ctypes.c_uint32(0xFFFFFFFF))  # type: ignore[attr-defined]
+        pp = ctypes.POINTER(ctypes.c_void_p)
+        vtable = ctypes.cast(ctypes.cast(obj, pp)[0], pp)
+        launch_ = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, w.HWND, w.LPCWSTR,  # type: ignore[attr-defined]
+                                     ctypes.c_int)(vtable[3])
+        release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(vtable[2])  # type: ignore[attr-defined]
+        try:
+            hr = launch_(obj, hwnd or None, ext, 0x2004) & 0xFFFFFFFF
+        finally:
+            release(obj)
+        return hr in (0, 0x800704C7)  # 0x800704C7: Fenster ohne Änderung geschlossen
+    except (OSError, ValueError):
+        return False
+    finally:
+        if started:
+            ole32.CoUninitialize()
 
 
 # --- Terminal (L-4024) ---------------------------------------------------------------------------------------------

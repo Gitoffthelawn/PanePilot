@@ -468,7 +468,9 @@ class FavoriteEditDialog(QDialog):
 class OpenWithDialog(QDialog):
     """„Andere Anwendung …“: alle Programme mit Suchfeld (F-301/F-302)."""
 
-    def __init__(self, parent, apps, file_label: str) -> None:
+    def __init__(self, parent, apps, file_label: str, default_for: str = "", current: str = "") -> None:
+        """default_for: Dateityp – dann nur das Standardprogramm wählen, nichts öffnen (v3.4.4, L-4494);
+        current: Kennung des bisherigen Standardprogramms (wird markiert)."""
         from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
         super().__init__(parent)
@@ -477,7 +479,8 @@ class OpenWithDialog(QDialog):
         self.resize(460, 520)
         self._apps = apps
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(t("open_with.choose", name=file_label), self))
+        label = t("open_with.choose_default", type=default_for) if default_for else t("open_with.choose", name=file_label)
+        layout.addWidget(QLabel(label, self))
         self.search = QLineEdit(self)
         self.search.setPlaceholderText(t("open_with.search"))
         self.search.textChanged.connect(self._filter)
@@ -492,9 +495,11 @@ class OpenWithDialog(QDialog):
         layout.addWidget(self.list, 1)
         self.make_default = QCheckBox(t("open_with.make_default"), self)
         layout.addWidget(self.make_default)
-        layout.addWidget(_buttons(self, "button.open"))
+        self.make_default.setVisible(not default_for)
+        layout.addWidget(_buttons(self, "button.set_default" if default_for else "button.open"))
         if self.list.count():
-            self.list.setCurrentRow(0)
+            self.list.setCurrentRow(next((i for i, a in enumerate(apps) if current and a.id == current), 0))
+            self.list.scrollToItem(self.list.currentItem())
         self.search.setFocus()
 
     def _filter(self, text: str) -> None:

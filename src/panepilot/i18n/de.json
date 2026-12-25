@@ -1924,5 +1924,11 @@
   "settings.net_timeout_hint": "So lange prüft PanePilot eine Freigabe oder ein Netzlaufwerk, bevor es sie als nicht erreichbar ansieht. Beim Start öffnet sich dann der Benutzerordner, sonst bleibt der bisherige Ordner stehen.",
   "settings.seconds": "Sekunden",
   "net.unreachable": "{path} ist nicht erreichbar.",
-  "net.unreachable_home": "{path} ist nicht erreichbar – Benutzerordner geöffnet."
+  "net.unreachable_home": "{path} ist nicht erreichbar – Benutzerordner geöffnet.",
+  "props.open_with": "Öffnen mit:",
+  "props.open_with_change": "Ändern …",
+  "props.open_with_none": "kein Standardprogramm",
+  "open_with.choose_default": "Standardprogramm für {type}-Dateien:",
+  "button.set_default": "Als Standard festlegen",
+  "error.open_with_dialog": "Das Fenster „Öffnen mit“ konnte nicht geöffnet werden für\n{path}"
 }

@@ -1923,5 +1923,11 @@
   "settings.net_timeout_hint": "Сколько PanePilot проверяет общую папку или сетевой диск, прежде чем считать их недоступными. При запуске вместо них открывается домашняя папка, иначе остаётся текущая папка.",
   "settings.seconds": "с",
   "net.unreachable": "{path} недоступен.",
-  "net.unreachable_home": "{path} недоступен – открыта домашняя папка."
+  "net.unreachable_home": "{path} недоступен – открыта домашняя папка.",
+  "props.open_with": "Открывается в:",
+  "props.open_with_change": "Изменить …",
+  "props.open_with_none": "нет программы по умолчанию",
+  "open_with.choose_default": "Программа по умолчанию для файлов {type}:",
+  "button.set_default": "Сделать по умолчанию",
+  "error.open_with_dialog": "Не удалось открыть окно «Открыть с помощью» для\n{path}"
 }

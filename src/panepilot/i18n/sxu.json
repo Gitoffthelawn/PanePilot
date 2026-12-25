@@ -1923,5 +1923,11 @@
   "settings.net_timeout_hint": "So lange guckt PanePilot bei ä Freigabe oder ä Netzlaufwerk, bevor's sachd: ni erreichbar. Beim Start gehd dann dor Benutzerordner uff, sonst bleibt dor bisherche Ordner stehn.",
   "settings.seconds": "Seggunden",
   "net.unreachable": "{path} is ni erreichbar.",
-  "net.unreachable_home": "{path} is ni erreichbar – Benutzerordner uffgemacht."
+  "net.unreachable_home": "{path} is ni erreichbar – Benutzerordner uffgemacht.",
+  "props.open_with": "Effnen mit:",
+  "props.open_with_change": "Ändern …",
+  "props.open_with_none": "geen Standardbrogramm",
+  "open_with.choose_default": "Standardbrogramm for {type}-Dadeien:",
+  "button.set_default": "Als Standard feslechn",
+  "error.open_with_dialog": "Das Fensder „Effnen mit“ ging ni uff for\n{path}"
 }

@@ -1923,5 +1923,11 @@
   "settings.net_timeout_hint": "So lang browierd PanePilot a Freigab odder a Nedzlaufwerk, bevor's sachd: ned erreichbar. Beim Schdard gehd dann der Benudzerordner auf, sonsd bleibd der bisherige Ordner schdeh.",
   "settings.seconds": "Sekundn",
   "net.unreachable": "{path} is ned erreichbar.",
-  "net.unreachable_home": "{path} is ned erreichbar – Benudzerordner is aufgmachd."
+  "net.unreachable_home": "{path} is ned erreichbar – Benudzerordner is aufgmachd.",
+  "props.open_with": "Aufmachn mit:",
+  "props.open_with_change": "Ändern …",
+  "props.open_with_none": "ka Standardprogramm",
+  "open_with.choose_default": "Standardprogramm für {type}-Dateien:",
+  "button.set_default": "Als Standard nehma",
+  "error.open_with_dialog": "Des Fensder „Aufmachn mit“ is ned aufganga für\n{path}"
 }

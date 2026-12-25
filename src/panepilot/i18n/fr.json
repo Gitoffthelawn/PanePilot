@@ -1923,5 +1923,11 @@
   "settings.net_timeout_hint": "Durée pendant laquelle PanePilot vérifie un partage ou un lecteur réseau avant de le considérer comme inaccessible. Au démarrage, le dossier personnel s'ouvre à la place ; sinon le dossier actuel reste affiché.",
   "settings.seconds": "secondes",
   "net.unreachable": "{path} n'est pas accessible.",
-  "net.unreachable_home": "{path} n'est pas accessible – dossier personnel ouvert."
+  "net.unreachable_home": "{path} n'est pas accessible – dossier personnel ouvert.",
+  "props.open_with": "S'ouvre avec :",
+  "props.open_with_change": "Modifier …",
+  "props.open_with_none": "aucun programme par défaut",
+  "open_with.choose_default": "Programme par défaut pour les fichiers {type} :",
+  "button.set_default": "Définir par défaut",
+  "error.open_with_dialog": "La fenêtre « Ouvrir avec » n'a pas pu être ouverte pour\n{path}"
 }

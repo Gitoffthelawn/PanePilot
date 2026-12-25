@@ -1923,5 +1923,11 @@
   "settings.net_timeout_hint": "How long PanePilot checks a share or network drive before treating it as unreachable. At startup your home folder opens instead; otherwise the current folder stays.",
   "settings.seconds": "seconds",
   "net.unreachable": "{path} is not reachable.",
-  "net.unreachable_home": "{path} is not reachable – home folder opened."
+  "net.unreachable_home": "{path} is not reachable – home folder opened.",
+  "props.open_with": "Opens with:",
+  "props.open_with_change": "Change …",
+  "props.open_with_none": "no default program",
+  "open_with.choose_default": "Default program for {type} files:",
+  "button.set_default": "Set as default",
+  "error.open_with_dialog": "The “Open with” window could not be opened for\n{path}"
 }

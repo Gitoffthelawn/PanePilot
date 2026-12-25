@@ -1764,8 +1764,8 @@ class MainWindow(ArchiveMixin, RemoteMixin, MetaWizardMixin, SyncMixin, QMainWin
         if IS_WINDOWS:  # v3.0 (L-4011): Windows-Fenster „Öffnen mit“
             from . import winsys
 
-            if not winsys.open_as_dialog(files[0]):
-                show_error(self, t("title.open_with"), t("error.open_failed", path=files[0]))
+            if not winsys.open_as_dialog(files[0], int(self.winId())):
+                show_error(self, t("title.open_with"), t("error.open_with_dialog", path=files[0]))
             return
         mime = desktop_apps.mime_of(files[0])
         label = os.path.basename(files[0]) if len(files) == 1 else t("dialog.n_items", n=len(files))

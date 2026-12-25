@@ -14,7 +14,9 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
+    QPushButton,
     QStyledItemDelegate,
     QTableWidget,
     QTabWidget,
@@ -25,6 +27,7 @@ from PySide6.QtWidgets import (
 from .dialogs import free_window
 from .filemodel import group_name, owner_name
 from .i18n import t
+from .platform import IS_WINDOWS
 from .util import format_size
 
 # Stufen je Gruppe (F-872): Bits für Lesen/Schreiben; „x“ bei Ordnern = Inhalt betreten
@@ -285,6 +288,8 @@ class MetaTable(QTableWidget):
 
 
 class PropertiesDialog(QDialog):
+    _default_chosen = Signal(bool)  # v3.4.4: Windows-Auswahlfenster ist zu
+
     def _meta_tab(self) -> tuple[QWidget, bool]:
         """Reiter „Metadaten“ (F-950): Tags und technische Infos einer Musik-, Foto- oder Videodatei (v1.5),
         nur zur Anzeige."""
@@ -498,15 +503,102 @@ class PropertiesDialog(QDialog):
                 label.setWordWrap(True)
                 label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
                 form.addRow(t(key), label)
+                if key == "props.kind":
+                    self._add_open_with(form, w)
             if not is_dir:
                 self.size_label.setText(t("props.size_value", human=format_size(st.st_size, "auto"),
                                           bytes=f"{st.st_size:,}".replace(",", ".")))
         else:
             form.addRow(t("props.selection"), QLabel(t("props.n_items", n=len(self.paths)), w))
+            self._add_open_with(form, w)
             form.addRow(t("props.size"), self.size_label)
             form.addRow(t("props.contents"), self.count_label)
             form.addRow(t("props.path"), QLabel(os.path.dirname(self.paths[0].rstrip(os.sep)), w))
         return w
+
+    # --- Öffnen mit (v3.4.4, L-4492 ff.) -----------------------------------------------
+    def _add_open_with(self, form: QFormLayout, w: QWidget) -> None:
+        """Zeile „Öffnen mit: <Standardprogramm> [Ändern …]“ – nur für Dateien mit gemeinsamer Endung."""
+        if self.read_only or any(os.path.isdir(p) or not os.path.exists(p) for p in self.paths):
+            return
+        exts = {os.path.splitext(p)[1].lower() for p in self.paths}
+        if len(exts) != 1 or (IS_WINDOWS and exts == {""}):
+            return
+        self.app_icon = QLabel(w)
+        self.app_label = QLabel(w)
+        self.app_button = QPushButton(t("props.open_with_change"), w)
+        self.app_button.setAutoDefault(False)
+        self.app_button.clicked.connect(self.change_default_app)
+        row = QHBoxLayout()
+        row.addWidget(self.app_icon)
+        row.addWidget(self.app_label, 1)
+        row.addWidget(self.app_button)
+        form.addRow(t("props.open_with"), row)
+        self._default_chosen.connect(self._default_app_done)
+        self._show_default_app()
+
+    def _show_default_app(self) -> None:
+        if IS_WINDOWS:
+            from . import winsys
+
+            app = winsys.default_app(self.paths[0])
+        else:
+            from . import apps
+
+            wanted = apps.default_app_id(apps.mime_of(self.paths[0]))
+            app = next((a for a in apps.all_apps() if a.id == wanted), None) if wanted else None
+        self.app_label.setText(app.name if app else t("props.open_with_none"))
+        icon = app.qicon().pixmap(16, 16) if app else None
+        self.app_icon.setVisible(icon is not None and not icon.isNull())
+        if icon is not None:
+            self.app_icon.setPixmap(icon)
+
+    def change_default_app(self) -> None:
+        """Standardprogramm festlegen; gilt sofort und im ganzen System, die Datei wird nicht geöffnet."""
+        path = self.paths[0]
+        if IS_WINDOWS:
+            import threading
+
+            from . import winsys
+
+            hwnd = int(self.winId())
+            self.app_button.setEnabled(False)
+
+            def work() -> None:
+                try:
+                    ok = winsys.choose_default_app(path, hwnd)
+                except Exception:  # noqa: BLE001
+                    ok = False
+                try:
+                    self._default_chosen.emit(ok)
+                except RuntimeError:  # Eigenschaften inzwischen geschlossen
+                    pass
+
+            threading.Thread(target=work, name="panepilot-default-app", daemon=True).start()
+            return
+        from . import apps
+        from .dialogs import OpenWithDialog, show_error
+
+        mime = apps.mime_of(path)
+        ext = os.path.splitext(path)[1].lower()
+        dlg = OpenWithDialog(self, apps.all_apps(), os.path.basename(path), default_for=ext or mime,
+                             current=apps.default_app_id(mime))
+        if dlg.exec() != dlg.DialogCode.Accepted or dlg.selected_app() is None:
+            return
+        app = dlg.selected_app()
+        if not apps.set_default_app(app, mime):
+            show_error(self, t("title.open_with"), t("error.set_default_failed", app=app.name))
+        self._show_default_app()
+
+    def _default_app_done(self, ok: bool) -> None:
+        if not ok:  # Schnittstelle fehlt: normales Windows-Fenster „Öffnen mit“ (öffnet die Datei gleich mit)
+            from . import winsys
+            from .dialogs import show_error
+
+            if not winsys.open_as_dialog(self.paths[0], int(self.winId())):
+                show_error(self, t("title.open_with"), t("error.open_with_dialog", path=self.paths[0]))
+        self.app_button.setEnabled(True)
+        self._show_default_app()
 
     def _start_size(self) -> None:
         if len(self.paths) == 1 and not os.path.isdir(self.paths[0]):
